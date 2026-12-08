@@ -119,7 +119,7 @@ export class RunPanel {
 
   paintStatus() {
     const state = this.session.active;
-    const { queued, slots } = this.session.pool.status();
+    const { queued, slots, reservedBytes, bufferQuota } = this.session.pool.status();
     this.trace.disabled = Boolean(state) || Boolean(this.sequence);
     this.cancel.disabled = !state;
     this.compare.disabled = Boolean(state) || Boolean(this.sequence);
@@ -136,8 +136,11 @@ export class RunPanel {
     this.traceProgress.value = done;
     const employed = slots.filter(slot => slot.occupied).length;
     const text = done + ' / ' + total + ' paths';
+    const quota = state.mode === 'worker'
+      ? ' · ' + format(reservedBytes / 1024) + ' / ' + format(bufferQuota / 1024) + ' KiB held'
+      : '';
     this.traceState.textContent = state.mode === 'worker'
-      ? text + ' · ' + employed + ' working · ' + queued.length + ' queued'
+      ? text + ' · ' + employed + ' working · ' + queued.length + ' queued' + quota
       : text + ' · Main thread';
   }
 

@@ -56,3 +56,28 @@ emits hash-named page, worker and separately imported kernel assets, with the
 file digests and graph in `.build/manifest.json`. `scripts/serve.mjs` serves
 those files on loopback. `tests/production.test.mjs` covers path ownership and
 release from the normal execution and queue modules.
+
+## Station buffer allowance
+
+The two module workers share a fixed buffer allowance
+(`StationPool` `bufferQuota`, 32 MiB by default). Each plate reserves the bytes
+it keeps outstanding while away from the desk — the coordinate and
+path-directory buffers posted in, plus the sampled toolpath and offset
+directory transferred back — all countable from the job manifest before
+anything is posted (`plateBufferBytes`).
+
+- A single plate that fits is always admitted. When two plates together would
+  exceed the allowance, the first goes out and the second waits until the
+  first returns, so the same drawing still completes a full, invoiceable proof
+  one plate at a time.
+- A plate larger than the whole allowance is named by plate id on the runner's
+  pre-flight check, before any packet is encoded or posted. That run cannot be
+  invoiced.
+- Held allowance is released on every terminal path — receipt, cancellation,
+  or a failed workstation — so a later affordable run reclaims the bytes and
+  runs to completion. Worker realms start together on first use and free
+  stations are chosen round-robin, so serial plates still rotate through both
+  stations.
+
+`tests/quota.test.mjs` covers admission, serialisation, the named oversize
+refusal, and allowance release after cancellation and station failure.

@@ -45,6 +45,10 @@ export async function executePlan(options) {
   const { document, plan, pool, mode, signal, onProgress, onReceipt } = options;
   checkSignal(signal);
   if (mode === 'worker') {
+    // Name an oversize plate before any packet is encoded or posted: a run
+    // containing one can never be invoiced, so fail the whole tracing up front
+    // instead of occupying a station with work that cannot complete.
+    for (const job of plan.jobs) pool.reserve(job);
     await Promise.all(plan.jobs.map(async job => {
       const layer = findLayer(document, job.layerId);
       const receipt = await pool.submit(

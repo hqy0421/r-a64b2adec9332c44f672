@@ -60,6 +60,22 @@ export function outputTransfers(result) {
   return [result.samples.buffer, result.offsets.buffer];
 }
 
+// Bytes that stay outstanding while a plate is being traced off-desk: the
+// coordinate and path-directory buffers transferred to the worker, plus the
+// sampled toolpath and offset directory transferred back. Every term is
+// countable from the job manifest before a single byte is posted.
+export function plateBufferBytes(job) {
+  const input = job.inputBytes;
+  const output = job.samples * SAMPLE_SIZE * 8 + (job.paths + 1) * 4;
+  return input + output;
+}
+
+// Actual input size of an encoded packet, used to check the job manifest
+// against the buffers that are about to be transferred.
+export function packetInputBytes(packet) {
+  return inputTransfers(packet).reduce((total, buffer) => total + buffer.byteLength, 0);
+}
+
 export function sampleDirectory(packet, steps) {
   const offsets = new Uint32Array(packet.paths.length + 1);
   let total = 0;
